@@ -1,23 +1,27 @@
-# 관리자 PowerShell에서 실행: 윈도우가 켜지면 자비스 자동 시작 + 죽으면 1분 뒤 다시 시작 + 절전 끄기
-# 사용법: powershell -ExecutionPolicy Bypass -File deploy\windows\install-task.ps1
+# Run in an elevated PowerShell:
+#   powershell -ExecutionPolicy Bypass -File deploy\windows\install-task.ps1
+# Registers the "Jarvis" scheduled task: starts 1 min after boot (no login needed),
+# restarts 1 min after a crash, and disables sleep / lid-close sleep while on AC power.
+# NOTE: keep this file ASCII-only. Windows PowerShell 5.1 reads BOM-less UTF-8 as the
+# system code page (CP949 on Korean Windows), so Korean text here breaks parsing.
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $run = Join-Path $root "deploy\windows\run.cmd"
 
 $action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"$run`"" -WorkingDirectory $root
 $trigger = New-ScheduledTaskTrigger -AtStartup
-$trigger.Delay = "PT1M"   # 부팅 직후 네트워크가 잡힐 때까지 1분 기다림
+$trigger.Delay = "PT1M"   # wait for the network after boot
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
     -StartWhenAvailable -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) `
     -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
 $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
 Register-ScheduledTask -TaskName "Jarvis" -Action $action -Trigger $trigger -Settings $settings `
-    -Principal $principal -Description "텔레그램 AI 비서 자비스" -Force | Out-Null
+    -Principal $principal -Description "Jarvis Telegram assistant" -Force | Out-Null
 
-# 전원 연결 시 절전·최대 절전 끄기, 노트북 덮개를 닫아도 아무것도 안 하기
+# On AC power: never sleep / hibernate, and do nothing when the laptop lid is closed
 powercfg /change standby-timeout-ac 0
 powercfg /change hibernate-timeout-ac 0
 powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 0
 powercfg /setactive SCHEME_CURRENT
 
-Write-Host "등록 완료: 작업 스케줄러 'Jarvis'. 지금 시작하려면: Start-ScheduledTask -TaskName Jarvis"
+Write-Host "Registered scheduled task 'Jarvis'. Start now with: Start-ScheduledTask -TaskName Jarvis"
