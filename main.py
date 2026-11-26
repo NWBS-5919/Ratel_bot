@@ -1,6 +1,7 @@
 """자비스 실행 파일: python main.py"""
 import asyncio
 import logging
+import os
 from datetime import datetime, timedelta
 from datetime import time as dtime
 
@@ -22,7 +23,12 @@ from jarvis.watchers.mail import MailWatcher
 from jarvis.watchers.outing import OutingWatcher
 from jarvis.watchers.stock import StockWatcher
 
-logging.basicConfig(format="%(asctime)s %(levelname)s %(name)s: %(message)s", level=logging.INFO)
+_handlers: list[logging.Handler] = [logging.StreamHandler()]
+if os.getenv("JARVIS_LOG_FILE"):  # 서버(윈도우 작업 스케줄러)에서는 화면이 없어서 파일로 남긴다 (5MB씩 3개)
+    from logging.handlers import RotatingFileHandler
+
+    _handlers.append(RotatingFileHandler(os.environ["JARVIS_LOG_FILE"], maxBytes=5_000_000, backupCount=3, encoding="utf-8"))
+logging.basicConfig(format="%(asctime)s %(levelname)s %(name)s: %(message)s", level=logging.INFO, handlers=_handlers)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 log = logging.getLogger("jarvis")
 

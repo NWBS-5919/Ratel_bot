@@ -6,3 +6,4 @@ google-auth>=2.20
 google-auth-oauthlib>=1.2
 holidays>=0.60
 pillow>=10.0
+tzdata>=2024.1  # 윈도우에는 시간대 데이터가 없어서 필요 (ZoneInfo("Asia/Seoul"))

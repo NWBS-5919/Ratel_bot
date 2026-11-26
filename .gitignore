@@ -9,3 +9,4 @@ profile.md
 token_mail_*.json
 .DS_Store
 스크린샷*
+logs/

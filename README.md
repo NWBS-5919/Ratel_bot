@@ -214,6 +214,18 @@ https://mail.google.com/...
 - **알림 금지 시간**(`QUIET_HOURS`, 기본 23~07시)에는 알림을 버리지 않고 **소리 없이** 보내요. 출발 직전 알림과 내가 말을 건 답장은 예외.
 - 받은 위치는 이제 모두 `location_history`에 쌓여요 (실시간 공유는 30초·30m 단위로 줄여서). 나중에 '개인 맞춤 이동 시간 예측'에 써요.
 
+## 6-1. 집 윈도우 PC에서 24시간 돌리기
+
+맥북을 닫아도 돌게 하려면 집에 남는 윈도우 PC를 서버로 써요. 들어오는 포트를 열 필요는 없어요 (봇이 텔레그램에 먼저 물어보는 방식).
+
+1. 윈도우: Python 3.12+, Git 설치 → `git clone` → `python -m venv .venv` → `.venv\Scripts\pip install -r requirements.txt`
+2. 맥에서 비밀 파일 복사: `.env`, `credentials.json`, `token*.json`, `profile.md`, `data/jarvis.db`
+3. 관리자 PowerShell: `powershell -ExecutionPolicy Bypass -File deploy\windows\install-task.ps1`
+   - 부팅 1분 뒤 자동 시작, 죽으면 1분 뒤 다시 시작, 전원 연결 시 절전·덮개 닫기 무시
+   - 로그: `logs\jarvis.log` (5MB씩 3개)
+4. **맥북의 자비스는 끄기.** 같은 봇을 두 곳에서 돌리면 텔레그램이 충돌(409 Conflict)해요.
+5. 코드를 고친 뒤 반영: 윈도우에서 `git pull` → `Restart-ScheduledTask`… 대신 `Stop-ScheduledTask Jarvis; Start-ScheduledTask Jarvis`
+
 ## 7. 써 보기
 
 - `내일 오후 3시에 KHUDA 회의 잡아줘` → 캘린더 등록
