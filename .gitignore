@@ -1,0 +1,11 @@
+.env
+credentials.json
+token.json
+data/
+__pycache__/
+.venv/
+.pytest_cache/
+profile.md
+token_mail_*.json
+.DS_Store
+스크린샷*
