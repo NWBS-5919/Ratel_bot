@@ -38,10 +38,10 @@ CREATE TABLE IF NOT EXISTS captures (
     date           TEXT    NOT NULL DEFAULT '',  -- YYYY-MM-DD
     time           TEXT    NOT NULL DEFAULT '',  -- HH:MM
     place          TEXT    NOT NULL DEFAULT '',
-    reason         TEXT    NOT NULL,           -- 왜 캡처했는지 (사용자 답 > 버튼 > 자비스 추측)
+    reason         TEXT    NOT NULL,           -- 왜 캡처했는지 (사용자 답 > 버튼 > 벌꿀오소리 추측)
     suggested      TEXT    NOT NULL,
     status         TEXT    NOT NULL DEFAULT 'new',  -- new | event | todo | later | dismissed
-    bot_message_id INTEGER,                    -- 자비스가 답한 메시지 (답장으로 이유 받기용)
+    bot_message_id INTEGER,                    -- 벌꿀오소리가 답한 메시지 (답장으로 이유 받기용)
     created_at     TEXT    NOT NULL
 );
 CREATE TABLE IF NOT EXISTS location (
@@ -238,7 +238,7 @@ def delete_todo(todo_id: int) -> dict | None:
 # ---------- 대화 기록 ----------
 
 def save_turn(chat_id: int, user_text: str, assistant_text: str) -> None:
-    """한 턴(사용자 발화 + 자비스 답)을 함께 저장해 user/assistant 순서가 깨지지 않게 한다."""
+    """한 턴(사용자 발화 + 벌꿀오소리 답)을 함께 저장해 user/assistant 순서가 깨지지 않게 한다."""
     now = _now()
     with _connect() as conn:
         conn.executemany(

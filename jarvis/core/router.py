@@ -27,7 +27,7 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-PROMPT = """개인 비서 '자비스'에게 온 메시지가 어느 분야인지 골라.
+PROMPT = """개인 비서 '벌꿀오소리'에게 온 메시지가 어느 분야인지 골라.
 
 분야:
 {descriptions}
@@ -48,7 +48,7 @@ def _history_block(history: list[dict]) -> str:
     recent = [m for m in history if isinstance(m.get("content"), str)][-HISTORY_FOR_ROUTER:]
     if not recent:
         return "(없음)"
-    who = {"user": "사용자", "assistant": "자비스"}
+    who = {"user": "사용자", "assistant": "벌꿀오소리"}
     return "\n".join(f"{who.get(m['role'], m['role'])}: {m['content'][:SNIPPET_CHARS]}" for m in recent)
 
 

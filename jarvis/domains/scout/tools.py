@@ -6,11 +6,11 @@ from datetime import datetime, timedelta
 
 from ...core import config, storage
 
-DESCRIPTION = ("공모전, 대외활동, 해커톤, 인턴, 교육·부트캠프, 장학 정보 찾기·추천 (자비스가 매일 모아 둔 것), "
+DESCRIPTION = ("공모전, 대외활동, 해커톤, 인턴, 교육·부트캠프, 장학 정보 찾기·추천 (벌꿀오소리가 매일 모아 둔 것), "
                "창업 아이디어·불편 메모 남기기, 창업 검증 미션 결과")
 
 PROMPT = """공모전·대외활동 (scout):
-- 자비스가 매일 밤 위비티·링커리어에서 모아서 관심도(score 1~5)와 지원 자격(eligible)을 평가해 둔 목록이 있어. find_opportunities로 찾아.
+- 벌꿀오소리가 매일 밤 위비티·링커리어에서 모아서 관심도(score 1~5)와 지원 자격(eligible)을 평가해 둔 목록이 있어. find_opportunities로 찾아.
 - 관심 분야: {interests}. 사용자가 분야를 말하면 keyword로 좁혀.
 - 답할 때: 제목, 주최, 마감(며칠 남았는지), 왜 맞는지(reason) 한 줄, 링크. 마감 가까운 순으로 3~5개.
 - eligible이 unknown이면 "자격 확인 필요: (eligibility)"를 붙여. 지원 불가(ineligible)는 기본으로 빠져 있어.
@@ -85,7 +85,7 @@ def add_opportunity_todo(opp_id: int) -> dict:
 TOOLS = [
     {
         "name": "find_opportunities",
-        "description": "자비스가 모아 둔 공모전·대외활동·인턴·교육 중 관심도 높은 것 (마감 지난 것·지원 불가 제외).",
+        "description": "벌꿀오소리가 모아 둔 공모전·대외활동·인턴·교육 중 관심도 높은 것 (마감 지난 것·지원 불가 제외).",
         "input_schema": {
             "type": "object",
             "properties": {

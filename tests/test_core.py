@@ -558,7 +558,7 @@ def test_capture_reason_priority_and_buttons():
     auto = storage.add_capture("f1", None, CAPTURE_JSON)
     assert auto["reason"] == "세션 일정 기억하려고" and auto["status"] == "new"
     mine = storage.add_capture("f2", "  다음 주 회의 자료  ", CAPTURE_JSON)
-    assert mine["reason"] == "다음 주 회의 자료"  # 사용자가 적은 말이 자비스 추측보다 우선
+    assert mine["reason"] == "다음 주 회의 자료"  # 사용자가 적은 말이 벌꿀오소리 추측보다 우선
     labels = [label for row in captures.buttons(auto) for label, _ in row]
     assert labels[0] == "📅 일정 등록 ⭐" and all("⭐" not in l for l in labels[1:])
     assert captures.buttons(auto)[1][1][1] == f"cap:{auto['id']}:dismiss"

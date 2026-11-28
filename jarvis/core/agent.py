@@ -1,4 +1,4 @@
-"""자비스의 두뇌: Claude API + 도구 호출 루프."""
+"""벌꿀오소리의 두뇌: Claude API + 도구 호출 루프."""
 import base64
 from datetime import datetime
 
@@ -12,7 +12,7 @@ WEEKDAYS = "월화수목금토일"
 # 모델이 답 전에 생각(thinking)하는 토큰도 여기에 포함돼서 너무 작으면 답이 비거나 잘린다
 MAX_TOKENS = 4096
 
-SYSTEM_TEMPLATE = """너는 {user}의 개인 비서 '자비스'야. 한국어로 짧고 실용적으로 답해.
+SYSTEM_TEMPLATE = """너는 {user}의 개인 비서 '벌꿀오소리'(영어 이름 RatelBot)야. 한국어로 짧고 실용적으로 답해.
 지금 시각: {now} ({weekday}요일), 시간대: {tz}
 
 규칙:

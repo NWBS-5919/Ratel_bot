@@ -1,4 +1,4 @@
-"""자비스 실행 파일: python main.py"""
+"""벌꿀오소리 실행 파일: python main.py"""
 import asyncio
 import logging
 import os
@@ -75,7 +75,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not is_owner(update):
         return
     await update.message.reply_text(
-        "자비스 대기 중이에요.\n"
+        "벌꿀오소리(RatelBot) 🦡 대기 중이에요.\n"
         "예) 내일 오후 3시에 KHUDA 회의 잡아줘 / 금요일까지 리포트 쓰기 할 일 추가 / 오늘 할 일 뭐 있어?\n"
         "길찾기) 📎 → 위치를 보낸 뒤 \"강남역에 7시까지 가야 해\"\n"
         "캡처) 스크린샷만 보내면 정리해 두고, 날짜가 있으면 그날 아침에 다시 알려 줘요\n"
@@ -129,7 +129,7 @@ async def on_location(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         return
 
     # 위치를 보낸 것도 대화의 한 턴으로 처리한다.
-    # 예) 자비스가 "위치 보내 주세요"라고 했으면 이어서 길을 찾고, 아니면 어디로 갈지 묻는다.
+    # 예) 벌꿀오소리가 "위치 보내 주세요"라고 했으면 이어서 길을 찾고, 아니면 어디로 갈지 묻는다.
     chat_id = update.effective_chat.id
     text = "(현재 위치를 보냈어)" + (" (실시간 위치 공유 중)" if msg.location.live_period else "")
     await context.bot.send_chat_action(chat_id, ChatAction.TYPING)
@@ -239,7 +239,7 @@ async def on_capsave_button(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     file_id = context.application.bot_data.get("pending_photos", {}).pop(photo_msg_id, None)
     await query.edit_message_reply_markup(reply_markup=None)
     if not file_id:
-        await query.message.reply_text("자비스를 다시 켠 뒤라 그 사진을 못 찾았어요. 사진만 다시 보내 주세요.")
+        await query.message.reply_text("벌꿀오소리를 다시 켠 뒤라 그 사진을 못 찾았어요. 사진만 다시 보내 주세요.")
         return
     data = bytes(await (await context.bot.get_file(file_id)).download_as_bytearray())
     media_type = "image/jpeg"
@@ -275,7 +275,7 @@ async def on_approval_button(update: Update, context: ContextTypes.DEFAULT_TYPE)
     _, ap_id, choice = query.data.split(":")
     result = await approval.decide_async(int(ap_id), choice)
     await query.edit_message_text(f"{query.message.text}\n\n→ {result}", reply_markup=None)
-    # 다음 대화에서 자비스가 결과를 알 수 있게 기록에 한 줄 남긴다
+    # 다음 대화에서 벌꿀오소리가 결과를 알 수 있게 기록에 한 줄 남긴다
     storage.save_turn(update.effective_chat.id, f"[버튼 누름: {choice}]", f"[승인 요청 #{ap_id} 결과: {result}]")
 
 
@@ -536,7 +536,7 @@ def main() -> None:
     elif not app.job_queue:
         log.warning('job-queue가 없어요. pip install "python-telegram-bot[job-queue]"를 실행하세요.')
 
-    log.info("자비스 시작 (모델: %s, 라우터: %s)", config.MODEL, config.ROUTER_MODEL)
+    log.info("벌꿀오소리(RatelBot) 시작 (모델: %s, 라우터: %s)", config.MODEL, config.ROUTER_MODEL)
     app.run_polling()
 
 

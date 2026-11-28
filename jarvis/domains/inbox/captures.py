@@ -136,7 +136,7 @@ def reply_text(cap: dict) -> str:
 
 
 def buttons(cap: dict) -> list[list[tuple[str, str]]]:
-    """[(라벨, callback_data)] 2줄. 자비스가 추천하는 버튼에 ⭐를 붙인다."""
+    """[(라벨, callback_data)] 2줄. 벌꿀오소리가 추천하는 버튼에 ⭐를 붙인다."""
     rec = {"event": "event", "todo": "todo", "later": "later", "none": "dismiss"}.get(cap["suggested"])
     def b(action):
         label = ACTIONS[action] + (" ⭐" if action == rec else "")

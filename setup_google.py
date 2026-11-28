@@ -21,4 +21,4 @@ if __name__ == "__main__":
         print(f"연결 완료! '{name}' = {email} ({config.mail_token_path(name).name} 저장, 읽기 전용)")
     else:
         gcal.authorize()
-        print(f"연결 완료! {config.GOOGLE_TOKEN.name}이 저장됐어요. 이제 python main.py로 자비스를 실행하세요.")
+        print(f"연결 완료! {config.GOOGLE_TOKEN.name}이 저장됐어요. 이제 python main.py로 벌꿀오소리를 실행하세요.")
