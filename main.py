@@ -9,19 +9,19 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.constants import ChatAction
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes, MessageHandler, filters
 
-from jarvis.core import approval, config, notify, storage
-from jarvis.core.agent import Agent
-from jarvis.core.profile import load_profile
-from jarvis.core.router import Router
-from jarvis.domains.inbox import captures
-from jarvis.domains.scout import ideas
-from jarvis.domains.stock import holdings_import
-from jarvis.collectors.nightly import run_nightly
-from jarvis.watchers import digest
-from jarvis.watchers.briefing import build_briefing
-from jarvis.watchers.mail import MailWatcher
-from jarvis.watchers.outing import OutingWatcher
-from jarvis.watchers.stock import StockWatcher
+from ratel_bot.core import approval, config, notify, storage
+from ratel_bot.core.agent import Agent
+from ratel_bot.core.profile import load_profile
+from ratel_bot.core.router import Router
+from ratel_bot.domains.inbox import captures
+from ratel_bot.domains.scout import ideas
+from ratel_bot.domains.stock import holdings_import
+from ratel_bot.collectors.nightly import run_nightly
+from ratel_bot.watchers import digest
+from ratel_bot.watchers.briefing import build_briefing
+from ratel_bot.watchers.mail import MailWatcher
+from ratel_bot.watchers.outing import OutingWatcher
+from ratel_bot.watchers.stock import StockWatcher
 
 _handlers: list[logging.Handler] = [logging.StreamHandler()]
 if os.getenv("JARVIS_LOG_FILE"):  # 서버(윈도우 작업 스케줄러)에서는 화면이 없어서 파일로 남긴다 (5MB씩 3개)
@@ -30,7 +30,7 @@ if os.getenv("JARVIS_LOG_FILE"):  # 서버(윈도우 작업 스케줄러)에서�
     _handlers.append(RotatingFileHandler(os.environ["JARVIS_LOG_FILE"], maxBytes=5_000_000, backupCount=3, encoding="utf-8"))
 logging.basicConfig(format="%(asctime)s %(levelname)s %(name)s: %(message)s", level=logging.INFO, handlers=_handlers)
 logging.getLogger("httpx").setLevel(logging.WARNING)
-log = logging.getLogger("jarvis")
+log = logging.getLogger("ratel_bot")
 
 async def send_long(bot, chat_id: int, text: str) -> None:
     """대화 답장: 내가 말을 걸었을 때라 알림 금지 시간과 상관없이 소리 있게 보낸다."""
@@ -47,7 +47,7 @@ def is_owner(update: Update) -> bool:
     return bool(config.ALLOWED_CHAT_ID) and update.effective_chat.id == config.ALLOWED_CHAT_ID
 
 
-async def ask_jarvis(context, chat_id: int, text: str, images=None, fixed_domains: list[str] | None = None) -> str:
+async def ask_bot(context, chat_id: int, text: str, images=None, fixed_domains: list[str] | None = None) -> str:
     """분야 고르기(라우터) → 그 분야 도구로 실행 → 라우팅 기록. 예외는 호출한 쪽에서 처리."""
     agent: Agent = context.application.bot_data["agent"]
     router: Router = context.application.bot_data["router"]
@@ -110,7 +110,7 @@ async def on_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
 
     await context.bot.send_chat_action(chat_id, ChatAction.TYPING)
     try:
-        answer = await ask_jarvis(context, chat_id, text)
+        answer = await ask_bot(context, chat_id, text)
     except Exception as e:
         log.exception("응답 생성 실패")
         await update.message.reply_text(f"앗, 오류가 났어요: {type(e).__name__}. 터미널 로그를 확인해 주세요.")
@@ -134,7 +134,7 @@ async def on_location(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     text = "(현재 위치를 보냈어)" + (" (실시간 위치 공유 중)" if msg.location.live_period else "")
     await context.bot.send_chat_action(chat_id, ChatAction.TYPING)
     try:
-        answer = await ask_jarvis(context, chat_id, text, fixed_domains=["life"])
+        answer = await ask_bot(context, chat_id, text, fixed_domains=["life"])
     except Exception as e:
         log.exception("응답 생성 실패")
         await msg.reply_text(f"위치는 저장했는데 답을 만들다 오류가 났어요: {type(e).__name__}")
@@ -214,7 +214,7 @@ async def on_photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
     # 질문: 사진은 이번 요청에만 넣고, 대화 기록에는 글만 남긴다
     try:
-        answer = await ask_jarvis(context, chat_id, msg.caption, images=[(data, media_type)])
+        answer = await ask_bot(context, chat_id, msg.caption, images=[(data, media_type)])
     except Exception as e:
         log.exception("사진 질문 응답 실패")
         await msg.reply_text(f"앗, 오류가 났어요: {type(e).__name__}. 터미널 로그를 확인해 주세요.")

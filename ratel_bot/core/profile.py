@@ -7,7 +7,7 @@ import re
 
 from . import config
 
-log = logging.getLogger("jarvis.profile")
+log = logging.getLogger("ratel_bot.profile")
 
 _COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 # '- 나이(만): ' 이나 '- 재학 상태: (재학/휴학)' 처럼 칸 이름만 있고 값이 없는 양식 줄

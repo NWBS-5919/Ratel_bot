@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from jarvis.core import config  # noqa: E402
+from ratel_bot.core import config  # noqa: E402
 
 ok = True
 

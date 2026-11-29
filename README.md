@@ -222,9 +222,9 @@ https://mail.google.com/...
 2. 맥에서 비밀 파일 복사: `.env`, `credentials.json`, `token*.json`, `profile.md`, `data/jarvis.db`
 3. 관리자 PowerShell: `powershell -ExecutionPolicy Bypass -File deploy\windows\install-task.ps1`
    - 부팅 1분 뒤 자동 시작, 죽으면 1분 뒤 다시 시작, 전원 연결 시 절전·덮개 닫기 무시
-   - 로그: `logs\jarvis.log` (5MB씩 3개)
+   - 로그: `logs\ratel_bot.log` (5MB씩 3개)
 4. **맥북의 자비스는 끄기.** 같은 봇을 두 곳에서 돌리면 텔레그램이 충돌(409 Conflict)해요.
-5. 코드를 고친 뒤 반영: 윈도우에서 `git pull` → `Restart-ScheduledTask`… 대신 `Stop-ScheduledTask Jarvis; Start-ScheduledTask Jarvis`
+5. 코드를 고친 뒤 반영: 윈도우에서 `git pull` → `Restart-ScheduledTask`… 대신 `Stop-ScheduledTask Ratel_bot; Start-ScheduledTask Ratel_bot`
 
 ## 7. 써 보기
 
@@ -344,7 +344,7 @@ python -m pytest -q
 ### 폴더 구조 (`notify.py`, `approval.py`는 완료. mail·stock·scout·collectors·office는 해당 단계에서 추가)
 
 ```
-jarvis/
+ratel_bot/
 ├─ core/          agent.py, router.py(신규), config.py, storage.py, profile.py,
 │                 notify.py(신규: 텔레그램 전송 + 알림 금지 시간),
 │                 approval.py(신규: [승인][거절] 버튼 공통 처리)

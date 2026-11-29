@@ -5,10 +5,10 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from jarvis import domains
-from jarvis.core import config, storage
-from jarvis.core.agent import Agent
-from jarvis.watchers import briefing
+from ratel_bot import domains
+from ratel_bot.core import config, storage
+from ratel_bot.core.agent import Agent
+from ratel_bot.watchers import briefing
 
 
 @pytest.fixture(autouse=True)
@@ -21,7 +21,7 @@ def tmp_env(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "HOME_ADDRESS", "")
     # 실제 profile.md를 읽지 않게 (필요한 테스트는 직접 만든다)
     monkeypatch.setattr(config, "PROFILE_PATH", tmp_path / "no_profile.md")
-    from jarvis.core import profile as _profile
+    from ratel_bot.core import profile as _profile
     monkeypatch.setattr(_profile, "_cache", {"key": None, "text": ""})
     monkeypatch.setattr(config, "MAIL_ACCOUNTS", [])
     monkeypatch.setattr(config, "FINNHUB_API_KEY", "")
@@ -168,7 +168,7 @@ def test_prompt_keeps_only_recent_facts(monkeypatch):
 
 # ---------- 프로필 문서 ----------
 
-from jarvis.core import profile as profile_mod
+from ratel_bot.core import profile as profile_mod
 
 
 @pytest.fixture
@@ -210,8 +210,8 @@ def test_long_profile_warns(profile_file, monkeypatch, caplog):
 
 from datetime import datetime as _dt, timedelta as _td
 
-from jarvis.domains.life import kakao
-from jarvis.domains.life import tools
+from ratel_bot.domains.life import kakao
+from ratel_bot.domains.life import tools
 
 SAMPLE_TRANSIT = {
     "status": "OK",
@@ -400,7 +400,7 @@ def test_holidays_treated_like_weekend(monkeypatch):
 
 # ---------- 실시간 도착 정보 ----------
 
-from jarvis.domains.life import realtime
+from ratel_bot.domains.life import realtime
 
 
 def _leg(type_, names, stop, next_stop, offset=0, x=127.0, y=37.5, end=None):
@@ -519,7 +519,7 @@ def test_address_fallback(monkeypatch):
 
 # ---------- 캡처 인박스 ----------
 
-from jarvis.domains.inbox import captures
+from ratel_bot.domains.inbox import captures
 
 CAPTURE_JSON = {
     "kind": "일정·행사", "title": "KHUDA 정기세션", "summary": "동아리 정기세션 공지",
@@ -650,7 +650,7 @@ def test_agent_run_with_image_keeps_history_text_only():
 
 # ---------- 라우터 + 분야 모듈 ----------
 
-from jarvis.core.router import Router
+from ratel_bot.core.router import Router
 
 
 def routed(*names):
@@ -749,9 +749,9 @@ def test_routing_log_roundtrip():
 
 # ---------- 날씨 ----------
 
-from jarvis.domains.life import weather
-from jarvis.core import notify
-from jarvis.watchers.outing import OutingWatcher, fallback_text as outing_fallback
+from ratel_bot.domains.life import weather
+from ratel_bot.core import notify
+from ratel_bot.watchers.outing import OutingWatcher, fallback_text as outing_fallback
 
 KST = config.TIMEZONE
 
@@ -920,8 +920,8 @@ def outing_setup(monkeypatch, routes=True, location=True):
     return ev
 
 
-from jarvis.domains.schedule import gcal as gcal_mod
-from jarvis.domains.life import tools as life_tools
+from ratel_bot.domains.schedule import gcal as gcal_mod
+from ratel_bot.domains.life import tools as life_tools
 
 
 def make_watcher(responses=None):
@@ -1027,8 +1027,8 @@ def test_outing_prompt_forbids_meta_notes(monkeypatch):
 
 # ---------- 승인 버튼: 일정 삭제·수정 ----------
 
-from jarvis.core import approval
-from jarvis.domains.schedule import tools as sched_tools
+from ratel_bot.core import approval
+from ratel_bot.domains.schedule import tools as sched_tools
 
 
 @pytest.fixture
@@ -1160,9 +1160,9 @@ def test_agent_delete_flow_via_tool(fake_cal):
 # ---------- 메일 (읽기 전용) ----------
 
 import base64 as _b64
-from jarvis.domains.mail import gmail, triage
-from jarvis.domains.mail import tools as mail_tools
-from jarvis.watchers.mail import MailWatcher, alert_text, sender_name
+from ratel_bot.domains.mail import gmail, triage
+from ratel_bot.domains.mail import tools as mail_tools
+from ratel_bot.watchers.mail import MailWatcher, alert_text, sender_name
 
 
 def _enc(t):
@@ -1304,9 +1304,9 @@ def test_briefing_includes_important_mails():
 
 # ---------- 주식 ----------
 
-from jarvis.domains.stock import finnhub, holdings_import
-from jarvis.domains.stock import tools as stock_tools
-from jarvis.watchers.stock import StockWatcher, level_for
+from ratel_bot.domains.stock import finnhub, holdings_import
+from ratel_bot.domains.stock import tools as stock_tools
+from ratel_bot.watchers.stock import StockWatcher, level_for
 
 NY = stock_tools.NY
 
@@ -1327,7 +1327,7 @@ def fake_finnhub(monkeypatch):
     monkeypatch.setattr(finnhub, "quote", quote)
     monkeypatch.setattr(finnhub, "company_news", lambda s, a, b, limit=5: [
         {"headline": f"{s} beats earnings", "summary": "", "source": "R", "time": "11/26 07:00", "url": "u"}])
-    from jarvis.domains.stock import fx as fx_mod
+    from ratel_bot.domains.stock import fx as fx_mod
     monkeypatch.setattr(fx_mod, "usd_krw", lambda: 1400.0)
     monkeypatch.setattr(finnhub, "market_news", lambda limit=8: [
         {"headline": "Fed holds rates", "summary": "", "source": "R", "time": "", "url": ""}])
@@ -1547,10 +1547,10 @@ def test_old_db_gets_cost_column(tmp_path, monkeypatch):
 # ---------- scout: 공모전·대외활동 ----------
 
 from datetime import date as _date
-from jarvis.collectors import contests, nightly
-from jarvis.domains.scout import rank
-from jarvis.domains.scout import tools as scout_tools
-from jarvis.watchers import digest
+from ratel_bot.collectors import contests, nightly
+from ratel_bot.domains.scout import rank
+from ratel_bot.domains.scout import tools as scout_tools
+from ratel_bot.watchers import digest
 
 WEVITY_PAGE = """
 <li><div class="tit"><a href="?c=find&s=1&gbn=view&gp=1&ix=111">AI 해커톤 2027 <span class='stat new'>신규</span></a>
@@ -1792,7 +1792,7 @@ def test_team_composition_is_not_a_condition():
 
 # ---------- 창업 기회 v1: /pain 메모 → 일요일 리포트 → 검증 미션 ----------
 
-from jarvis.domains.scout import ideas
+from ratel_bot.domains.scout import ideas
 
 
 def idea_out(problems, mission="막차 놓친 친구 3명에게 택시비 물어보기", note=""):

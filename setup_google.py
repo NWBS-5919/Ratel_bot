@@ -4,12 +4,12 @@
 """
 import sys
 
-from jarvis.core import config
-from jarvis.domains.schedule import gcal
+from ratel_bot.core import config
+from ratel_bot.domains.schedule import gcal
 
 if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "mail":
-        from jarvis.domains.mail import gmail
+        from ratel_bot.domains.mail import gmail
 
         if len(sys.argv) < 3:
             raise SystemExit(f"계정 이름을 적어 주세요. 예: python setup_google.py mail 개인  (MAIL_ACCOUNTS: {config.MAIL_ACCOUNTS})")
