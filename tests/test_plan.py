@@ -103,8 +103,9 @@ def test_columns_and_databases_are_read(monkeypatch):
         "page1": [
             {"id": "cl", "type": "column_list", "column_list": {}, "has_children": True},
             {"id": "linked", "type": "child_database", "child_database": {"title": ""}, "has_children": False},
+            {"id": "view", "type": "child_database", "child_database": {"title": "Untitled"}, "has_children": False},
             {"id": "db", "type": "child_database", "child_database": {"title": "일정·할 일"}, "has_children": False},
-            {"id": "db2", "type": "child_database", "child_database": {"title": "일정·할 일"}, "has_children": False},
+            {"id": "db2", "type": "child_database", "child_database": {"title": "다른 이름 보기"}, "has_children": False},
         ],
         "cl": [{"id": "c1", "type": "column", "column": {}, "has_children": True}],
         "c1": [{"id": "lv", "type": "to_do", "to_do": {"rich_text": rt("Lv.1 정리 12월 7일"), "checked": False}, "has_children": False}],
@@ -114,7 +115,7 @@ def test_columns_and_databases_are_read(monkeypatch):
         props = {"이름": {"type": "title", "title": rt(title)}, "완료": {"type": "checkbox", "checkbox": done},
                  "영역": {"type": "select", "select": {"name": "공부"}}}
         props["날짜"] = {"type": "date", "date": {"start": start, "end": end} if start else None}
-        return {"properties": props}
+        return {"properties": props, "parent": {"type": "database_id", "database_id": "src-1"}}
     rows = [row("오늘 DB 인덱스 공부", d(0)), row("다음 주 스위프 시작", d(10)), row("한참 뒤 일", d(200)),
             row("지난 끝낸 일", d(-30), done=True), row("지난 안 끝낸 일", d(-30)), row("날짜 없는 일")]
     calls = []
@@ -127,14 +128,17 @@ def test_columns_and_databases_are_read(monkeypatch):
             return httpx.Response(400, json={"message": "linked database not supported"})
         if req.url.path.endswith("/query"):
             return httpx.Response(200, json={"results": rows})
+        if req.url.path == "/v1/databases/src1":
+            return httpx.Response(200, json={"title": rt("일정·할 일")})
         bid = req.url.path.split("/")[3]
         return httpx.Response(200, json={"results": blocks.get(bid, []), "has_more": False})
     assert plan.sync(httpx.Client(transport=httpx.MockTransport(handler)))
     text = config.PLAN_PATH.read_text(encoding="utf-8")
     assert "- [ ] Lv.1 정리 12월 7일" in text                                   # 칸 안의 글
-    assert "[표] 일정·할 일" in text and text.count("[표] 일정·할 일") == 1          # 같은 표는 한 번만
+    assert text.count("[표]") == 1 and "[표] 일정·할 일" in text and "Untitled" not in text   # 같은 원본 표는 한 번만, 이름은 원본에서
     assert "오늘 DB 인덱스 공부 · 영역: 공부 · 날짜: " + d(0) in text
     assert "다음 주 스위프 시작" in text and "지난 안 끝낸 일" in text and "날짜 없는 일" in text
     assert "한참 뒤 일" not in text and "지난 끝낸 일" not in text
     assert text.index("지난 안 끝낸 일") < text.index("오늘 DB 인덱스 공부") < text.index("날짜 없는 일")   # 날짜순
     assert all(p.endswith("/query") for m, p in calls if m == "POST")        # POST는 표 조회뿐
+    assert text.count("오늘 DB 인덱스 공부") == 1

@@ -83,9 +83,11 @@ def _prop(p: dict) -> tuple[str, str]:
     return "", t
 
 
-def _db_rows(client: httpx.Client, db_id: str, today: date) -> list[str]:
-    """데이터베이스(표)의 줄을 글로. 날짜가 있으면 최근·다가오는 것과 안 끝낸 지난 것만, 날짜순."""
+def _db_rows(client: httpx.Client, db_id: str, today: date) -> tuple[str, list[str]]:
+    """데이터베이스(표)의 (원본 표 번호, 줄 글). 날짜가 있으면 최근·다가오는 것과 안 끝낸 지난 것만, 날짜순.
+    원본 표 번호: 같은 표를 여러 '보기'로 넣어 둔 경우를 한 번만 읽으려고 (보기 이름은 'Untitled'로 올 때가 있다)."""
     rows = _post(client, f"/databases/{db_id}/query", {"page_size": 100}).get("results", [])
+    source = next((str((r.get("parent") or {}).get("database_id", "")).replace("-", "") for r in rows if r.get("parent")), "") or db_id
     lo, hi = (today - timedelta(days=DB_PAST_DAYS)).isoformat(), (today + timedelta(days=DB_AHEAD_DAYS)).isoformat()
     picked = []
     for row in rows:
@@ -110,7 +112,14 @@ def _db_rows(client: httpx.Client, db_id: str, today: date) -> list[str]:
     out = [f"- {line}" for _, line in picked[:DB_ROWS]]
     if len(picked) > DB_ROWS:
         out.append(f"- …(그 밖에 {len(picked) - DB_ROWS}줄)")
-    return out or ["- (해당 기간에 적힌 것 없음)"]
+    return source, out or ["- (해당 기간에 적힌 것 없음)"]
+
+
+def _db_title(client: httpx.Client, source: str) -> str:
+    try:
+        return _rich(_get(client, f"/databases/{source}").get("title", []))
+    except PlanError:
+        return ""
 
 
 def _children(client: httpx.Client, block_id: str, budget: list[int]) -> list[dict]:
@@ -142,15 +151,17 @@ def _lines(client: httpx.Client, block_id: str, depth: int, budget: list[int], s
             continue
         if t == "child_database":
             title = body.get("title", "")
-            if title in seen:
-                continue
             try:
-                rows = _db_rows(client, b["id"], datetime.now(config.TIMEZONE).date())
-            except PlanError as e:   # 다른 표를 가져다 보여 주는 '링크된 보기'는 노션 API가 못 읽는다 → 원본 표에서 읽힌다
+                source, rows = _db_rows(client, b["id"], datetime.now(config.TIMEZONE).date())
+            except PlanError as e:   # 노션 API가 못 읽는 '링크된 보기'면 건너뛴다 → 원본 표에서 읽힌다
                 log.info("노션 표 건너뜀 (%s): %s", title or "이름 없음", e)
                 continue
-            seen.add(title)
-            lines += ["", f"[표] {title or '데이터베이스'}", *rows]
+            if source in seen:
+                continue
+            seen.add(source)
+            if not title or title == "Untitled":
+                title = (_db_title(client, source) if source != b["id"].replace("-", "") else "") or "데이터베이스"
+            lines += ["", f"[표] {title}", *rows]
             continue
         if t.startswith("heading_"):
             lines += ["", "#" * int(t[-1]) + " " + text]
