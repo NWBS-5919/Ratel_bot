@@ -92,3 +92,49 @@ def test_stale_and_long_plan_is_cut(monkeypatch):
     monkeypatch.setattr(config, "PLAN_MAX_CHARS", 100)
     out = plan.load_plan()
     assert out.startswith("(노션에서 읽은 시각: x)") and out.endswith("…(뒤는 줄임)") and len(out) < 200
+
+
+def test_columns_and_databases_are_read(monkeypatch):
+    """나란히 놓은 칸 안의 글과, 표(데이터베이스)의 줄을 읽는다. 같은 표의 다른 보기는 한 번만, 링크된 보기가 거절돼도 계속."""
+    from datetime import date as _date
+    today = _date.today()
+    d = lambda n: (today + __import__("datetime").timedelta(days=n)).isoformat()
+    blocks = {
+        "page1": [
+            {"id": "cl", "type": "column_list", "column_list": {}, "has_children": True},
+            {"id": "linked", "type": "child_database", "child_database": {"title": ""}, "has_children": False},
+            {"id": "db", "type": "child_database", "child_database": {"title": "일정·할 일"}, "has_children": False},
+            {"id": "db2", "type": "child_database", "child_database": {"title": "일정·할 일"}, "has_children": False},
+        ],
+        "cl": [{"id": "c1", "type": "column", "column": {}, "has_children": True}],
+        "c1": [{"id": "lv", "type": "to_do", "to_do": {"rich_text": rt("Lv.1 정리 12월 7일"), "checked": False}, "has_children": False}],
+    }
+
+    def row(title, start=None, done=False, end=None):
+        props = {"이름": {"type": "title", "title": rt(title)}, "완료": {"type": "checkbox", "checkbox": done},
+                 "영역": {"type": "select", "select": {"name": "공부"}}}
+        props["날짜"] = {"type": "date", "date": {"start": start, "end": end} if start else None}
+        return {"properties": props}
+    rows = [row("오늘 DB 인덱스 공부", d(0)), row("다음 주 스위프 시작", d(10)), row("한참 뒤 일", d(200)),
+            row("지난 끝낸 일", d(-30), done=True), row("지난 안 끝낸 일", d(-30)), row("날짜 없는 일")]
+    calls = []
+
+    def handler(req: httpx.Request):
+        calls.append((req.method, req.url.path))
+        if req.url.path == "/v1/pages/page1":
+            return httpx.Response(200, json={"properties": {"t": {"type": "title", "title": rt("휴학 계획")}}})
+        if req.url.path == "/v1/databases/linked/query":
+            return httpx.Response(400, json={"message": "linked database not supported"})
+        if req.url.path.endswith("/query"):
+            return httpx.Response(200, json={"results": rows})
+        bid = req.url.path.split("/")[3]
+        return httpx.Response(200, json={"results": blocks.get(bid, []), "has_more": False})
+    assert plan.sync(httpx.Client(transport=httpx.MockTransport(handler)))
+    text = config.PLAN_PATH.read_text(encoding="utf-8")
+    assert "- [ ] Lv.1 정리 12월 7일" in text                                   # 칸 안의 글
+    assert "[표] 일정·할 일" in text and text.count("[표] 일정·할 일") == 1          # 같은 표는 한 번만
+    assert "오늘 DB 인덱스 공부 · 영역: 공부 · 날짜: " + d(0) in text
+    assert "다음 주 스위프 시작" in text and "지난 안 끝낸 일" in text and "날짜 없는 일" in text
+    assert "한참 뒤 일" not in text and "지난 끝낸 일" not in text
+    assert text.index("지난 안 끝낸 일") < text.index("오늘 DB 인덱스 공부") < text.index("날짜 없는 일")   # 날짜순
+    assert all(p.endswith("/query") for m, p in calls if m == "POST")        # POST는 표 조회뿐
