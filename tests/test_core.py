@@ -1897,3 +1897,17 @@ def test_pain_tools_via_agent():
     run(Agent(client=client, model="t").run([], "학교 프린터 맨날 고장나 이거 메모해줘", domains=["scout"]))
     assert storage.list_pains()[0]["source"] == "chat"
     assert scout_tools.record_mission_result("x") == {"error": "아직 낸 검증 미션이 없어요."}
+
+
+def test_briefing_has_self_development_from_notion_plan():
+    """노션 계획을 읽어 왔으면 브리핑에 '자기개발' 칸을 쓰게 하고, 계획 글은 시스템 프롬프트로 들어간다."""
+    from ratel_bot.core import plan as plan_mod
+    assert run(briefing.gather())["plan_connected"] is False          # 노션 계획이 없으면 칸을 뺀다
+    config.PLAN_PATH.write_text("<!-- 노션에서 읽은 시각: 2026-12-04 07:30 -->\n# 휴학 계획\n- [ ] Lv.1 README 정리", encoding="utf-8")
+    plan_mod._cache.update(key=None, text="")
+    data = run(briefing.gather())
+    assert data["plan_connected"] is True
+    client = FakeClient([text("좋은 아침")])
+    run(briefing.build_briefing(Agent(client=client, model="test")))
+    call = client.calls[0]
+    assert "자기개발" in call["messages"][0]["content"] and "Lv.1 README 정리" in call["system"]

@@ -5,6 +5,7 @@ import logging
 from datetime import datetime, time, timedelta
 
 from ..core import config, storage
+from ..core.plan import load_plan
 from ..domains.life import tools as life
 from ..domains.life import weather
 from ..domains.schedule import gcal
@@ -15,9 +16,13 @@ from . import digest
 log = logging.getLogger(__name__)
 
 PROMPT = """아래 데이터로 오늘 아침 브리핑을 써 줘. 네가 쓴 글이 그대로 전송되니 브리핑 본문만 써 (머리말·메모 없이).
-순서: 인사 한 줄 → 오늘 날씨(우산 필요하면 꼭) → 오늘 일정(시간순) → 어제부터 온 중요 메일(mails: 보낸 사람·요약·할 일, 마감 가까운 것 먼저) → 마감 임박 공모전·대외활동(opportunities: 3일 안 마감, 제목·D-day·링크, 자격 확인 필요면 표시) → 간밤 미국장(stocks: 지수 ETF 등락 한 줄, 보유 종목 중 크게 움직인 것과 전체 손익, 관련 뉴스는 한국어로 한 줄씩 — 영어 제목을 그대로 쓰지 마) → 할 일(마감 지난 것, 오늘 마감 먼저) → 오늘 날짜가 적힌 캡처 → 오늘을 위한 한 줄 조언.
+순서: 인사 한 줄 → 오늘 날씨(우산 필요하면 꼭) → 오늘 일정(시간순) → 어제부터 온 중요 메일(mails: 보낸 사람·요약·할 일, 마감 가까운 것 먼저) → 마감 임박 공모전·대외활동(opportunities: 3일 안 마감, 제목·D-day·링크, 자격 확인 필요면 표시) → 간밤 미국장(stocks: 지수 ETF 등락 한 줄, 보유 종목 중 크게 움직인 것과 전체 손익, 관련 뉴스는 한국어로 한 줄씩 — 영어 제목을 그대로 쓰지 마) → 할 일(마감 지난 것, 오늘 마감 먼저) → 자기개발 → 오늘 날짜가 적힌 캡처 → 오늘을 위한 한 줄 조언.
 captures는 사용자가 예전에 캡처해 둔 것 중 오늘 날짜가 적힌 것이야. "11/20에 캡처해 둔 ○○ 오늘이야"처럼 왜 캡처했는지(reason)와 함께 알려 줘.
 같은 내용이 이미 일정에 있으면 캡처는 한 번만 짧게 언급해.
+자기개발: plan_connected가 true면 시스템 프롬프트의 [계획](노션에서 읽은 휴학 계획)을 보고 '자기개발' 칸을 써.
+  - 오늘 할 일 1~3개: 오늘 날짜(today)나 이번 주에 해당하는 일, 지금 단계·레벨에서 아직 체크 안 된 할 일·공부 중 오늘 할 것. 노션에 적힌 표현 그대로 짧게.
+  - 다음 마감 한 줄: 노션에 적힌 가장 가까운 날짜까지 D-day (예: "Lv.2 스위프 합류까지 D-11").
+  - 노션 계획에 없는 일은 지어내지 마. 오늘 할 게 안 보이면 "지금 단계: ○○"만 한 줄로. plan_connected가 false면 이 칸은 통째로 빼.
 데이터에 없는 일정이나 할 일은 절대 지어내지 마. 일정이 없으면 없다고 말해.
 캘린더 오류 메모가 있으면 마지막에 짧게 알려 줘. weather에 error가 있으면 날씨는 한 줄로 '못 가져왔다'고만 말해.
 
@@ -56,7 +61,8 @@ async def gather(now: datetime | None = None) -> dict:
         for o in await asyncio.to_thread(digest.due_soon, now)
     ]
     return {"today": today, "weather": weather_today, "events": events, "todos": todos, "captures": captures,
-            "mails": mails, "opportunities": opportunities, "stocks": stocks, "calendar_note": calendar_note}
+            "mails": mails, "opportunities": opportunities, "stocks": stocks, "calendar_note": calendar_note,
+            "plan_connected": bool(load_plan())}   # 노션 계획을 읽어 왔는지 (내용은 시스템 프롬프트의 [계획]에 있다)
 
 
 NEWS_PER_HOLDING = 2
