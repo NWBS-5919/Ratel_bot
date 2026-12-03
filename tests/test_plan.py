@@ -30,7 +30,13 @@ BLOCKS = {
         {"id": "d", "type": "to_do", "to_do": {"rich_text": rt("Lv.1 정리"), "checked": True}, "has_children": False},
         {"id": "b", "type": "bulleted_list_item", "bulleted_list_item": {"rich_text": rt("스위프 결과")}, "has_children": True},
         {"id": "img", "type": "image", "image": {}, "has_children": False},
+        {"id": "sp", "type": "child_page", "child_page": {"title": "공부 계획"}, "has_children": True},
     ],
+    "sp": [{"id": "sp1", "type": "paragraph", "paragraph": {"rich_text": rt("트랜스포머 직접 구현")}, "has_children": False},
+           {"id": "sp2", "type": "child_page", "child_page": {"title": "책 목록"}, "has_children": True}],
+    "sp2": [{"id": "sp3", "type": "paragraph", "paragraph": {"rich_text": rt("The Mom Test")}, "has_children": False},
+            {"id": "sp4", "type": "child_page", "child_page": {"title": "너무 깊은 페이지"}, "has_children": True}],
+    "sp4": [{"id": "sp5", "type": "paragraph", "paragraph": {"rich_text": rt("안 읽혀야 함")}, "has_children": False}],
     "t": [{"type": "table_row", "table_row": {"cells": [rt("단계"), rt("기간")]}},
           {"type": "table_row", "table_row": {"cells": [rt("0. 정리"), rt("12월")]}}],
     "b": [{"id": "b2", "type": "bulleted_list_item", "bulleted_list_item": {"rich_text": rt("12월 14일 발표")}, "has_children": False}],
@@ -56,6 +62,9 @@ def test_sync_reads_notion_and_prompt_uses_it():
     text = config.PLAN_PATH.read_text(encoding="utf-8")
     assert "# 휴학 계획" in text and "## 단계별 계획" in text and "| 0. 정리 | 12월 |" in text
     assert "- [x] Lv.1 정리" in text and "  - 12월 14일 발표" in text and "노션 마지막 수정: 2026-12-03" in text
+    assert "## [하위 페이지] 공부 계획" in text and "트랜스포머 직접 구현" in text          # 하위 페이지 내용까지
+    assert "### [하위 페이지] 책 목록" in text and "The Mom Test" in text                  # 그 아래 하위 페이지까지
+    assert "너무 깊은 페이지" in text and "안 읽혀야 함" not in text                         # 더 깊으면 제목만
     assert all(m == "GET" for m, _, _ in calls)                 # 노션은 읽기만
     assert calls[0][2] == "Bearer secret_test"
     prompt = Agent(client=object()).system_prompt()

@@ -17,7 +17,8 @@ log = logging.getLogger("ratel_bot.plan")
 API = "https://api.notion.com/v1"
 NOTION_VERSION = "2022-06-28"
 MAX_DEPTH = 3          # 토글·목록 안의 블록은 이만큼 깊이까지
-MAX_BLOCKS = 600       # 한 페이지에서 읽을 블록 수 상한
+MAX_BLOCKS = 600       # 한 번에 읽을 블록 수 상한 (하위 페이지 포함)
+MAX_SUBPAGE_DEPTH = 2  # 하위 페이지 → 그 아래 하위 페이지까지 (연결을 위 페이지에 공유하면 하위 페이지도 같이 읽힌다)
 _cache: dict = {"key": None, "text": ""}
 
 
@@ -56,8 +57,8 @@ def _children(client: httpx.Client, block_id: str, budget: list[int]) -> list[di
     return out
 
 
-def _lines(client: httpx.Client, block_id: str, depth: int, budget: list[int]) -> list[str]:
-    """블록을 텍스트 줄로. 제목·목록·할 일·표·인용·콜아웃·토글을 읽고, 그림·파일 등은 건너뛴다."""
+def _lines(client: httpx.Client, block_id: str, depth: int, budget: list[int], sub: int = 0) -> list[str]:
+    """블록을 텍스트 줄로. 제목·목록·할 일·표·인용·콜아웃·토글·하위 페이지를 읽고, 그림·파일 등은 건너뛴다."""
     lines, n = [], 0
     pad = "  " * depth
     for b in _children(client, block_id, budget):
@@ -85,14 +86,22 @@ def _lines(client: httpx.Client, block_id: str, depth: int, budget: list[int]) -
         elif t == "divider":
             lines.append("---")
         elif t == "child_page":
-            lines.append(f"{pad}- (하위 페이지) {body.get('title', '')}")
+            title = body.get("title", "")
+            if sub < MAX_SUBPAGE_DEPTH and budget[0] > 0:
+                lines += ["", f"{'#' * min(sub + 2, 4)} [하위 페이지] {title}"]
+                try:
+                    lines += _lines(client, b["id"], 0, budget, sub + 1)
+                except PlanError as e:   # 하위 페이지 하나를 못 읽어도 나머지는 읽는다
+                    lines.append(f"(이 하위 페이지는 읽지 못했어요: {e})")
+            else:
+                lines.append(f"{pad}- (하위 페이지, 너무 깊어서 제목만) {title}")
             continue
         else:
             continue
         if t != "numbered_list_item":
             n = 0
         if b.get("has_children") and depth < MAX_DEPTH and budget[0] > 0:
-            lines += _lines(client, b["id"], depth + 1, budget)
+            lines += _lines(client, b["id"], depth + 1, budget, sub)
     return lines
 
 
