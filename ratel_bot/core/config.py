@@ -41,6 +41,13 @@ MAX_FACTS_IN_PROMPT = int(os.getenv("MAX_FACTS_IN_PROMPT", "100"))
 PROFILE_PATH = BASE_DIR / "profile.md"
 PROFILE_MAX_CHARS = int(os.getenv("PROFILE_MAX_CHARS", "1500"))  # 넘으면 경고만
 
+# 노션 계획 문서 (휴학 계획 등): 하루 한 번 읽어 data/plan.md에 두고 매 메시지에 넣는다. 읽기 전용 노션 연결 토큰.
+NOTION_TOKEN = os.getenv("NOTION_TOKEN", "")
+NOTION_PLAN_PAGES = [p.strip().replace("-", "") for p in os.getenv("NOTION_PLAN_PAGES", "").split(",") if p.strip()]
+PLAN_SYNC_TIME = os.getenv("PLAN_SYNC_TIME", "07:30")   # 아침 브리핑 전에
+PLAN_PATH = BASE_DIR / "data" / "plan.md"
+PLAN_MAX_CHARS = int(os.getenv("PLAN_MAX_CHARS", "4000"))   # 넘으면 앞부분만 넣는다
+
 # 길찾기: 도착 시각보다 몇 분 일찍 도착하게 출발 시각을 잡을지, 보낸 위치를 몇 분까지 현재 위치로 볼지
 TRANSIT_BUFFER_MIN = int(os.getenv("TRANSIT_BUFFER_MIN", "10"))
 LOCATION_MAX_AGE_MIN = int(os.getenv("LOCATION_MAX_AGE_MIN", "60"))

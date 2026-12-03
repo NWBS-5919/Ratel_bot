@@ -23,6 +23,12 @@ def tmp_env(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "PROFILE_PATH", tmp_path / "no_profile.md")
     from ratel_bot.core import profile as _profile
     monkeypatch.setattr(_profile, "_cache", {"key": None, "text": ""})
+    # 실제 노션 계획(data/plan.md)·노션 토큰을 쓰지 않게
+    monkeypatch.setattr(config, "PLAN_PATH", tmp_path / "plan.md")
+    monkeypatch.setattr(config, "NOTION_TOKEN", "")
+    monkeypatch.setattr(config, "NOTION_PLAN_PAGES", [])
+    from ratel_bot.core import plan as _plan
+    monkeypatch.setattr(_plan, "_cache", {"key": None, "text": ""})
     monkeypatch.setattr(config, "MAIL_ACCOUNTS", [])
     monkeypatch.setattr(config, "FINNHUB_API_KEY", "")
     monkeypatch.setattr(config, "STOCK_ALERT_PCT", [5.0, 10.0])

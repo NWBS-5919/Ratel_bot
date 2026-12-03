@@ -17,6 +17,7 @@ from ratel_bot.domains.inbox import captures
 from ratel_bot.domains.scout import ideas
 from ratel_bot.domains.stock import holdings_import
 from ratel_bot.collectors.nightly import run_nightly
+from ratel_bot.core import plan
 from ratel_bot.watchers import digest
 from ratel_bot.watchers.briefing import build_briefing
 from ratel_bot.watchers.mail import MailWatcher
@@ -432,6 +433,11 @@ async def stock_job(context: ContextTypes.DEFAULT_TYPE) -> None:
         log.exception("주식 확인 실패 (다음 주기에 다시 시도)")
 
 
+async def plan_job(context: ContextTypes.DEFAULT_TYPE) -> None:
+    """하루 한 번: 노션의 계획 문서를 읽어 data/plan.md에 둔다 (실패하면 이전 것을 그대로 씀)."""
+    await asyncio.to_thread(plan.sync)
+
+
 async def scout_job(context: ContextTypes.DEFAULT_TYPE) -> None:
     """매일 밤: 공모전·대외활동 수집 → 관심도 평가 → 지원 자격 확인. 보내는 메시지 없음."""
     try:
@@ -533,7 +539,13 @@ def main() -> None:
             app.job_queue.run_repeating(stock_job, interval=config.STOCK_CHECK_MIN * 60, first=40, name="stock")
             log.info("주식 급변 알림: 미국 정규장 동안 %d분마다, 기준 ±%s%%",
                      config.STOCK_CHECK_MIN, ", ±".join(f"{x:g}" for x in config.STOCK_ALERT_PCT))
-    elif not app.job_queue:
+    if app.job_queue and config.NOTION_TOKEN and config.NOTION_PLAN_PAGES:
+        ph, pm = (int(x) for x in config.PLAN_SYNC_TIME.split(":"))
+        app.job_queue.run_daily(plan_job, time=dtime(ph, pm, tzinfo=config.TIMEZONE), name="plan_sync")
+        if plan.stale():   # 처음 켰거나 하루 넘게 꺼져 있었으면 바로 한 번
+            app.job_queue.run_once(plan_job, when=15, name="plan_sync_now")
+        log.info("노션 계획 읽기: 매일 %s (페이지 %d개)", config.PLAN_SYNC_TIME, len(config.NOTION_PLAN_PAGES))
+    if not app.job_queue:
         log.warning('job-queue가 없어요. pip install "python-telegram-bot[job-queue]"를 실행하세요.')
 
     log.info("벌꿀오소리(RatelBot) 시작 (모델: %s, 라우터: %s)", config.MODEL, config.ROUTER_MODEL)

@@ -6,6 +6,7 @@ from anthropic import AsyncAnthropic
 
 from .. import domains as dm
 from . import config, memory_tools, storage
+from .plan import load_plan
 from .profile import load_profile
 
 WEEKDAYS = "월화수목금토일"
@@ -26,6 +27,9 @@ SYSTEM_TEMPLATE = """너는 {user}의 개인 비서 '벌꿀오소리'(영어 이
 
 [프로필]
 {profile}
+
+[{user}의 계획 — 노션에서 하루 한 번 읽음, 이게 최신. 프로필과 다르면 이걸 따라]
+{plan}
 
 [{user}에 대해 기억하는 것]
 {facts}
@@ -49,6 +53,7 @@ class Agent:
             weekday=WEEKDAYS[now.weekday()],
             tz=str(config.TIMEZONE),
             profile=load_profile() or "(없음)",
+            plan=load_plan() or "(연결 안 됨)",
             facts=self._facts_block(),
         )
 
