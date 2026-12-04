@@ -29,7 +29,7 @@ ALLOWED_CHAT_ID = int(os.getenv("ALLOWED_CHAT_ID", "0") or 0)
 
 TIMEZONE = ZoneInfo(os.getenv("JARVIS_TIMEZONE", "Asia/Seoul"))
 BRIEFING_TIME = os.getenv("BRIEFING_TIME", "08:00")  # HH:MM
-USER_NAME = os.getenv("JARVIS_USER_NAME", "용환")
+USER_NAME = os.getenv("JARVIS_USER_NAME", "사용자") or "사용자"
 
 # 모델에 매번 같이 보낼 최근 대화 턴 수 (많을수록 맥락↑, 비용↑)
 HISTORY_TURNS = int(os.getenv("HISTORY_TURNS", "10"))

@@ -66,14 +66,14 @@ def run(coro):
 
 def test_add_todo_via_tool_loop():
     client = FakeClient([
-        tool_use("add_todo", {"title": "도시커피 리포트 쓰기", "due": "2026-11-27"}),
-        text("할 일 추가했어요: 도시커피 리포트 쓰기 (~11/27)"),
+        tool_use("add_todo", {"title": "카페 분석 리포트 쓰기", "due": "2026-11-27"}),
+        text("할 일 추가했어요: 카페 분석 리포트 쓰기 (~11/27)"),
     ])
-    answer = run(Agent(client=client, model="test").run([], "금요일까지 도시커피 리포트 쓰기 추가해줘"))
+    answer = run(Agent(client=client, model="test").run([], "금요일까지 카페 분석 리포트 쓰기 추가해줘"))
 
     assert "추가" in answer
     todos = storage.list_todos()
-    assert [t["title"] for t in todos] == ["도시커피 리포트 쓰기"]
+    assert [t["title"] for t in todos] == ["카페 분석 리포트 쓰기"]
     # 두 번째 호출에 도구 결과가 user 메시지로 들어갔는지
     last_msg = client.calls[1]["messages"][-1]
     assert last_msg["role"] == "user" and last_msg["content"][0]["type"] == "tool_result"
@@ -1042,7 +1042,7 @@ def fake_cal(monkeypatch):
     """가짜 캘린더: 같은 이름 '약속' 두 개 + 반복 일정 하나."""
     events = {
         "a1": {"id": "a1", "title": "약속", "start": "2026-11-26T20:00:00+09:00", "end": "2026-11-26T22:00:00+09:00",
-               "all_day": False, "location": "범계역 로데오 거리", "recurring": False, "invited": False},
+               "all_day": False, "location": "강남역 11번 출구", "recurring": False, "invited": False},
         "a2": {"id": "a2", "title": "약속", "start": "2026-11-26T20:00:00+09:00", "end": "2026-11-26T21:00:00+09:00",
                "all_day": False, "location": None, "recurring": False, "invited": False},
         "r1": {"id": "r1", "title": "스터디", "start": "2026-11-27T19:00:00+09:00", "end": "2026-11-27T21:00:00+09:00",
@@ -1073,7 +1073,7 @@ def test_delete_request_does_not_delete_until_button(fake_cal):
     out = sched_tools.request_delete_event(["a1"])
     assert "아직 실행 안 됨" in out["status"] and log == []
     ap = storage.get_approval(out["approval_id"])
-    assert "범계역" in ap["summary"]
+    assert "강남역" in ap["summary"]
     assert [lbl for row in approval.buttons(ap) for lbl, _ in row] == ["🗑 삭제", "취소"]
     assert approval.decide(ap["id"], "0").startswith("🗑 삭제했어요")
     assert log == [("delete", "a1")] and "a1" not in events
@@ -1085,7 +1085,7 @@ def test_ambiguous_delete_shows_one_button_per_candidate(fake_cal):
     ap = storage.get_approval(out["approval_id"])
     rows = approval.buttons(ap)
     assert len(rows) == 3 and rows[-1][0][0] == "취소"               # 후보 2개 + 취소 (없는 id는 빠짐)
-    assert "범계역" in rows[0][0][0] and "범계역" not in rows[1][0][0]
+    assert "강남역" in rows[0][0][0] and "강남역" not in rows[1][0][0]
     assert out["missing"] == ["ghost"]
     approval.decide(ap["id"], "1")
     assert log == [("delete", "a2")] and "a1" in events            # 고른 것만 지워짐
