@@ -90,7 +90,6 @@ python -m pytest -q        # 196 passed
 
 설치, API 키 발급, 기능별 상세 설명은 **[docs/SETUP.md](docs/SETUP.md)** 에 있습니다.
 
-## 다음 단계
+## 라이선스
 
-- 음성 메시지 → STT → 답변
-- 👎·수정 기록을 평가 세트로 모아 프롬프트를 스스로 개선
+[MIT](LICENSE)
